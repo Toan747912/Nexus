@@ -1,7 +1,7 @@
-import { sql } from "drizzle-orm";
-import { check, index, integer, text, timestamp, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { isNull, sql } from "drizzle-orm";
+import { check, foreignKey, index, integer, text, timestamp, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 import { users } from "@/core/db/schema";
-import { nexus } from "@/db/namespace";
+import { nexus } from "@/core/db/namespace";
 
 export const courses = nexus.table("learning_courses", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -11,18 +11,28 @@ export const courses = nexus.table("learning_courses", {
   sourceUrl: text("source_url"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-}, (table) => [index("learning_courses_user_idx").on(table.userId)]);
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
+}, (table) => [
+  unique("learning_courses_id_user_unique").on(table.id, table.userId),
+  index("learning_courses_user_active_idx").on(table.userId).where(isNull(table.deletedAt)),
+]);
 
 export const videos = nexus.table("learning_videos", {
   id: uuid("id").primaryKey().defaultRandom(),
-  courseId: uuid("course_id").notNull().references(() => courses.id, { onDelete: "cascade" }),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  courseId: uuid("course_id").notNull(),
   title: varchar("title", { length: 240 }).notNull(),
   sourceUrl: text("source_url"),
   position: integer("position").notNull(),
   durationMs: integer("duration_ms"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 }, (table) => [
-  uniqueIndex("learning_videos_course_position_unique").on(table.courseId, table.position),
+  foreignKey({ columns: [table.courseId, table.userId], foreignColumns: [courses.id, courses.userId], name: "learning_videos_course_owner_fk" }).onDelete("cascade"),
+  uniqueIndex("learning_videos_course_position_active_unique").on(table.courseId, table.position).where(isNull(table.deletedAt)),
+  index("learning_videos_course_user_idx").on(table.courseId, table.userId),
+  index("learning_videos_user_active_idx").on(table.userId).where(isNull(table.deletedAt)),
   check("learning_videos_position_nonnegative", sql`${table.position} >= 0`),
   check("learning_videos_duration_nonnegative", sql`${table.durationMs} >= 0`),
 ]);
@@ -35,6 +45,7 @@ export const subtitleCues = nexus.table("learning_subtitle_cues", {
   endMs: integer("end_ms").notNull(),
   text: text("text").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("learning_cues_video_lang_start_unique").on(table.videoId, table.languageCode, table.startMs),
   check("learning_cues_time_valid", sql`${table.startMs} >= 0 and ${table.endMs} > ${table.startMs}`),
@@ -50,7 +61,8 @@ export const vocabulary = nexus.table("learning_vocabulary", {
   sourceCueId: uuid("source_cue_id").references(() => subtitleCues.id, { onDelete: "set null" }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  deletedAt: timestamp("deleted_at", { withTimezone: true }),
 }, (table) => [
-  index("learning_vocabulary_user_idx").on(table.userId),
+  index("learning_vocabulary_user_active_idx").on(table.userId).where(isNull(table.deletedAt)),
   index("learning_vocabulary_cue_idx").on(table.sourceCueId),
 ]);

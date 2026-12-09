@@ -1,4 +1,4 @@
-# PROJECT_RULES.md — HIẾN PHÁP KIẾN TRÚC & VẬN HÀNH TOÀN DIỆN (NEXUS v1.0-FINAL)
+# PROJECT_RULES.md — HIẾN PHÁP KIẾN TRÚC & VẬN HÀNH TOÀN DIỆN (NEXUS v1.1)
 *(Bắt buộc tuân thủ 100%. Mọi dòng code, bảng dữ liệu và thao tác của AI hoặc con người vi phạm bất kỳ điều khoản nào dưới đây đều bị từ chối.)*
 
 ---
@@ -8,6 +8,7 @@
    - `src/core/*`: Tầng hạ tầng thuần túy (Database, Auth, UI chuẩn, EventBus, AI Adapters, Utils). **Độc lập 100%**, cấm tuyệt đối import bất cứ thứ gì từ `src/modules/*` hay `src/app/*`.
    - `src/modules/<module-name>/*`: Tầng nghiệp vụ cô lập. Chỉ được phép gọi vào `src/core/*`.
    - `src/app/*`: Tầng định tuyến và lắp ráp trang. Chỉ được gọi vào cổng `index.ts` của các module và `src/core/*`.
+   - **Ngoại lệ Composition Root:** `src/db/schema.ts` nằm ngoài `src/core/*`, chỉ tập hợp schema từ core và các module cho Drizzle; `src/core/*` không import module hoặc app.
 2. **Nguyên tắc Hộp Đen (Strict Encapsulation):**
    - Mỗi module trong `src/modules/<module-name>/` là một thực thể độc lập, chỉ mở duy nhất **1 cổng giao tiếp công khai `src/modules/<module-name>/index.ts`** (Public API).
    - **Cấm tuyệt đối:** Import trực tiếp file nội bộ bên trong một module khác (`import ... from '@/modules/other/internal'`).
@@ -24,21 +25,25 @@
 
 ## TRỤ CỘT 2: THIẾT KẾ DỮ LIỆU VĨNH CỬU (DATABASE & DATA INTEGRITY)
 1. **Cô lập Schema & Chống Khóa Chết:**
-   - Schema của từng module đặt riêng tại `src/modules/<module-name>/schema.ts` và tập hợp lại tại `src/core/db/schema.ts`.
+   - Schema của từng module đặt tại `src/modules/<module-name>/db/schema.ts`; `src/db/schema.ts` là Composition Root tập hợp schema module và `src/core/db/schema.ts` mà không tạo phụ thuộc ngược từ core.
    - **Cấm Khóa Ngoại (Foreign Key) cứng giữa các Module:** Bảng của Module A tuyệt đối không được tạo FK cứng sang bảng của Module B (chỉ cho phép FK tới bảng lõi `users` hoặc `tags` của `core`, hoặc lưu dạng tham chiếu mềm `ref_id` + `ref_type`) để tách rời dữ liệu khi gỡ bỏ module mà không làm kẹt Database.
 2. **Cấu trúc Bảng Tiêu Chuẩn:**
-   - Mọi bảng đều bắt buộc có đủ 5 cột chuẩn: `id` (UUID Primary Key), `user_id` (UUID), `created_at`, `updated_at`, và `deleted_at` (Soft Delete — xóa mềm để có thể khôi phục dữ liệu khi thao tác nhầm).
+   - **Root Entities** (`tags`, `courses`, `videos`, `vocabulary`): có `id` (UUID Primary Key), `user_id` (UUID), `created_at`, `updated_at`, `deleted_at` (Soft Delete) và partial index cho bản ghi chưa xóa.
+   - **Bảng định danh `users`:** `id` trùng `auth.users.id`, có `created_at`, `updated_at`, `deleted_at`; không lặp `user_id`.
+   - **Child Entities** (`subtitle_cues` thuộc video): có `id`, khóa ngoại `video_id` với `onDelete: 'cascade'`, `created_at`, `updated_at`; kế thừa quyền sở hữu và trạng thái xóa từ video, không lặp `user_id` hoặc `deleted_at`.
    - Quy ước đặt tên: Database (tên bảng, tên cột) dùng `snake_case`; code TypeScript dùng `camelCase`.
 3. **Quy luật Nâng Cấp Không Phá Vỡ (Expand & Contract):**
    - Nghiêm cấm xóa hoặc đổi kiểu dữ liệu của cột đang hoạt động. Khi nâng cấp tính năng sau này, chỉ được **thêm cột mới (nullable)** hoặc **tạo bảng mới** để đảm bảo tương thích ngược 100% với dữ liệu cũ.
 4. **Đánh Chỉ Mục Bắt Buộc (Indexing):**
    - Mọi cột dùng để lọc hoặc tìm kiếm thường xuyên (`user_id`, `deleted_at`, khóa ngoại, từ khóa tìm kiếm) bắt buộc phải đánh Index ngay trong schema Drizzle để tốc độ truy vấn không bị chậm đi khi dữ liệu tăng lên hàng triệu dòng.
+5. **Tách quyền kết nối Database:**
+   - `MIGRATION_DATABASE_URL` dùng quyền quản trị chỉ cho `drizzle-kit`; `DATABASE_URL` dùng role runtime quyền tối thiểu, không `BYPASSRLS`, và chịu RLS. Không dùng chung hai URL hoặc đưa quyền migration vào ứng dụng.
 
 ---
 
 ## TRỤ CỘT 3: QUẢN LÝ TRẠNG THÁI & LUỒNG DỮ LIỆU (STATE & CACHING)
 1. **Phân tách rạch ròi 3 loại State:**
-   - **Server State** (dữ liệu lấy từ Database): Quản lý 100% qua **TanStack Query** (tự động cache, đồng bộ và làm mới dữ liệu). Cấm lưu dữ liệu Database vào `useState` cục bộ một cách thủ công.
+   - **Server State** (dữ liệu lấy từ Database): Next.js Server Components được đọc trực tiếp DB cho lần tải trang đầu tiên; dùng **TanStack Query** cho tương tác cập nhật và đồng bộ phía Client. Không sao chép dữ liệu DB vào `useState` cục bộ một cách thủ công.
    - **Global Client State** (trạng thái giao diện xuyên trang như trình phát Audio/Video, Theme, trạng thái đóng/mở Sidebar): Quản lý qua **Zustand** (chia nhỏ thành từng store độc lập theo chức năng).
    - **URL State** (bộ lọc, từ khóa tìm kiếm, tab đang mở, trang hiện tại): Lưu trực tiếp trên URL Search Params (`?tab=...&q=...`) để người dùng tải lại trang hoặc chia sẻ đường dẫn vẫn giữ nguyên đúng trạng thái.
 2. **Chống Thao Tác Trùng Lặp (Idempotency & Optimistic UI):**
@@ -52,7 +57,7 @@
    - **Lớp 2 (Database RLS):** Bật 100% **Row Level Security (RLS)** trên Supabase cho toàn bộ các bảng dữ liệu.
 2. **Kiểm soát Đầu Vào & Biến Môi Trường (Validation & Sanitization):**
    - 100% dữ liệu đầu vào từ người dùng hoặc API ngoài phải đi qua bộ lọc **Zod Schema** trước khi chạm vào Database.
-   - Mọi biến môi trường bí mật (`DATABASE_URL`, API Keys) chỉ được đọc tại Server và phải được kiểm tra tính hợp lệ qua `src/core/config/env.ts` bằng Zod ngay khi khởi động ứng dụng; tuyệt đối không gắn tiền tố `NEXT_PUBLIC_`.
+   - Mọi biến môi trường bí mật (`MIGRATION_DATABASE_URL`, `DATABASE_URL`, API Keys) chỉ được đọc tại Server và phải được kiểm tra tính hợp lệ qua `src/core/config/env.ts` bằng Zod ngay khi khởi động ứng dụng; tuyệt đối không gắn tiền tố `NEXT_PUBLIC_`. `MIGRATION_DATABASE_URL` chỉ thuộc quy trình migration; runtime chỉ dùng `DATABASE_URL` với role bị ràng buộc RLS.
 
 ---
 
@@ -129,7 +134,7 @@
 1. **Hàng Rào Kỹ Thuật Tự Động (ESLint & TypeScript Gate):**
    - Cấu hình ESLint rule `max-lines: ["error", { "max": 250, "skipBlankLines": true, "skipComments": true }]` để hệ thống tự động báo lỗi nếu bất kỳ file nào phình quá 250 dòng code thực tế.
    - Cấu hình `no-restricted-imports` (hoặc `eslint-plugin-boundaries`) để tự động chặn đứng mọi hành vi `src/core` import từ `src/modules`, hoặc Module A import file nội bộ của Module B.
-2. **Đóng Băng Hiến Pháp (Constitution Freeze):**
-   - File `PROJECT_RULES.md` chính thức đóng băng ở phiên bản `v1.0-FINAL`. Không sửa đổi tùy tiện trong quá trình phát triển; mọi năng lượng tập trung 100% vào việc thực thi từng Micro-Step trong `PROJECT_MANIFEST.md`.
+2. **Quản lý phiên bản Hiến pháp:**
+   - `PROJECT_RULES.md` được nâng phiên bản có chủ đích (`v1.1`, `v1.2`...) khi cần thay đổi kiến trúc; mỗi lần phải ghi rõ lý do và cập nhật `PROJECT_MANIFEST.md`. Không sửa quy tắc tùy tiện giữa các Micro-Step.
 
 ---

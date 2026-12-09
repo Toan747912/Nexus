@@ -1,5 +1,5 @@
 {
-  "id": "d07e1c2e-13f9-4159-b414-9013e03d087f",
+  "id": "ff106d42-07ec-4831-b393-ace297743ceb",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "version": "7",
   "dialect": "postgresql",
@@ -39,11 +39,24 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "tags_user_name_unique": {
-          "name": "tags_user_name_unique",
+        "tags_user_name_active_unique": {
+          "name": "tags_user_name_active_unique",
           "columns": [
             {
               "expression": "user_id",
@@ -59,12 +72,13 @@
             }
           ],
           "isUnique": true,
+          "where": "\"nexus\".\"tags\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
         },
-        "tags_user_idx": {
-          "name": "tags_user_idx",
+        "tags_user_active_idx": {
+          "name": "tags_user_active_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -74,6 +88,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"nexus\".\"tags\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -136,6 +151,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {},
@@ -194,11 +215,17 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "learning_courses_user_idx": {
-          "name": "learning_courses_user_idx",
+        "learning_courses_user_active_idx": {
+          "name": "learning_courses_user_active_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -208,6 +235,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"nexus\".\"learning_courses\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -230,7 +258,16 @@
         }
       },
       "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
+      "uniqueConstraints": {
+        "learning_courses_id_user_unique": {
+          "name": "learning_courses_id_user_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "user_id"
+          ]
+        }
+      },
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
@@ -278,6 +315,13 @@
         },
         "created_at": {
           "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": true,
@@ -351,6 +395,12 @@
           "notNull": true,
           "default": "gen_random_uuid()"
         },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
         "course_id": {
           "name": "course_id",
           "type": "uuid",
@@ -387,11 +437,24 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "learning_videos_course_position_unique": {
-          "name": "learning_videos_course_position_unique",
+        "learning_videos_course_position_active_unique": {
+          "name": "learning_videos_course_position_active_unique",
           "columns": [
             {
               "expression": "course_id",
@@ -407,22 +470,76 @@
             }
           ],
           "isUnique": true,
+          "where": "\"nexus\".\"learning_videos\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learning_videos_course_user_idx": {
+          "name": "learning_videos_course_user_idx",
+          "columns": [
+            {
+              "expression": "course_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "learning_videos_user_active_idx": {
+          "name": "learning_videos_user_active_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"nexus\".\"learning_videos\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
         }
       },
       "foreignKeys": {
-        "learning_videos_course_id_learning_courses_id_fk": {
-          "name": "learning_videos_course_id_learning_courses_id_fk",
+        "learning_videos_user_id_users_id_fk": {
+          "name": "learning_videos_user_id_users_id_fk",
+          "tableFrom": "learning_videos",
+          "tableTo": "users",
+          "schemaTo": "nexus",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "learning_videos_course_owner_fk": {
+          "name": "learning_videos_course_owner_fk",
           "tableFrom": "learning_videos",
           "tableTo": "learning_courses",
           "schemaTo": "nexus",
           "columnsFrom": [
-            "course_id"
+            "course_id",
+            "user_id"
           ],
           "columnsTo": [
-            "id"
+            "id",
+            "user_id"
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
@@ -503,11 +620,17 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
-        "learning_vocabulary_user_idx": {
-          "name": "learning_vocabulary_user_idx",
+        "learning_vocabulary_user_active_idx": {
+          "name": "learning_vocabulary_user_active_idx",
           "columns": [
             {
               "expression": "user_id",
@@ -517,6 +640,7 @@
             }
           ],
           "isUnique": false,
+          "where": "\"nexus\".\"learning_vocabulary\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}

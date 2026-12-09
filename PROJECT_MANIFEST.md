@@ -1,51 +1,50 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-09 · **Quy tắc:** `PROJECT_RULES.md` v1.0-FINAL (13 trụ cột) · **Giai đoạn:** 1 · **Bước kế tiếp:** 1.1a
+**Ngày:** 2026-12-09 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 1 · **Bước kế tiếp:** 1.1a
 
-## Hiện trạng
+## Nền tảng đã hoàn thành
 
-- Next.js App Router, TypeScript strict + `noUncheckedIndexedAccess`, Tailwind v4, shadcn/ui, Drizzle/PostgreSQL; UI sidebar desktop/tablet và bottom bar mobile.
-- Có 6 bảng Core/Learning và migration nháp `drizzle/0000_mighty_victor_mancha.sql`; chưa áp dụng lên Supabase. Chưa có Auth, RLS, CRUD.
-- ESLint có `max-lines` 250, `max-lines-per-function` 50, chặn `any`, `@ts-ignore`, `console.log` và import sai tầng; lint/typecheck đạt. Chưa kiểm tra UI Desktop/Mobile theo Definition of Done.
-- **Chưa tuân thủ đầy đủ v1.0-FINAL:** schema hiện thiếu một số cột chuẩn, index và đường dẫn yêu cầu; cần sửa trước migration. Trụ cột 1 cấm core import module nhưng Trụ cột 2 yêu cầu core tập hợp schema module; phải thống nhất cách giải quyết mâu thuẫn này trước khi đổi đường dẫn schema. Không đánh dấu đạt khi còn blocker.
-- npm audit production lúc khởi tạo: 0 cảnh báo; devDependencies: 4 cảnh báo mức vừa từ chuỗi `drizzle-kit`.
+- [x] Git khởi tạo và bản sao đầu tiên trên GitHub (người dùng xác nhận; local có remote `origin`).
+- [x] Quy tắc v1.1: `src/db/schema.ts` là Composition Root; `src/core/*` không import module. Bảng phân loại Root/User/Child; Server Components được đọc DB khi tải đầu; quy tắc được nâng phiên bản có ghi lý do.
+- [x] Drizzle schema: Root `tags/courses/videos/vocabulary` có `user_id` + soft delete + partial index; `users` dùng ID Auth; `subtitle_cues` kế thừa video. FK kép chặn video gắn course khác owner.
+- [x] Mã tách `MIGRATION_DATABASE_URL` (chỉ `drizzle-kit`) và `DATABASE_URL` (chỉ runtime); `.env.example` đã có cả hai. Chưa có credential thật.
+- [x] Migration sạch `drizzle/0000_mighty_caretaker.sql`: đã thử trên PostgreSQL WASM, tạo đúng 6 bảng; kiểm tra FK chéo owner và tái sử dụng tag sau xóa mềm đạt. Chưa chạy trên Supabase.
+- [x] `npm run typecheck`, `npm run lint`: 0 lỗi/0 cảnh báo. UI không thay đổi trong đợt này.
+- **Lý do v1.1:** xóa mâu thuẫn core/schema; bỏ cột dư ở child; phân quyền hai kết nối DB; dùng cơ chế Server Components của Next.js; cho phép sửa quy tắc có phiên bản.
+- **Giới hạn:** chưa có project/role runtime/RLS/Auth trên Supabase. Không đưa dữ liệu người dùng vào DB hoặc mở schema `nexus` qua Data API trước khi RLS được kiểm thử.
 
-## Quy trình 2 AI
+## Quy trình
 
-- **ChatGPT (Planner/Architect):** thiết kế luồng, chia Micro-Steps, giải quyết mâu thuẫn kiến trúc và cập nhật manifest.
-- **Gemini (Builder/Tutor):** làm từng Step, hướng dẫn từng thao tác/lệnh; không chuyển Step trước khi kiểm tra đạt.
-- Manifest này là nơi duy nhất ghi trạng thái (<120 dòng). Chỉ đọc file cần thiết; không yêu cầu cây thư mục hoặc chat cũ. Không ghi secret vào chat/Git.
-- Sau mỗi Step: chạy `npm run typecheck`, `npm run lint`, kiểm tra thực tế Desktop/Mobile khi có UI; đạt thì đổi `[ ]` thành `[x]` ngay trước Step kế. Khi xuất code file, xuất toàn bộ nội dung file.
+- ChatGPT: kiến trúc, Micro-Steps, manifest. Gemini: code và hướng dẫn từng thao tác cho một Step mỗi lượt.
+- Chỉ manifest này lưu trạng thái (<120 dòng). Step đạt kiểm tra thì đổi `[ ]` thành `[x]` trước Step tiếp theo. Không gửi cây thư mục, chat cũ hoặc secret.
+- Kiểm tra code: typecheck + lint; Step có UI phải kiểm tra trình duyệt Desktop/Mobile. Không coi bản thử PostgreSQL WASM là bằng chứng migration trên Supabase.
 
-## Giai đoạn 1 — Micro-Steps
+## Step 1.1 — Kết nối Supabase và áp dụng migration sạch
 
-### Step 1.1 — Kết nối Supabase và đẩy migration
+- [ ] **1.1a Tạo project Supabase.** Đạt: project hoạt động, chưa lưu dữ liệu thật.
+- [ ] **1.1b Cấu hình `MIGRATION_DATABASE_URL` trong `.env.local`.** Đạt: admin URL kết nối được, file bị Git ignore.
+- [ ] **1.1c Áp dụng `npm run db:migrate` lên project mới.** Đạt: schema `nexus` có đúng 6 bảng và migration được ghi nhận.
+- [ ] **1.1d Tạo role runtime không `BYPASSRLS`.** Đạt: role đăng nhập được, chưa có quyền truy cập bảng trước khi RLS.
+- [ ] **1.1e Cấu hình `DATABASE_URL` trong `.env.local`.** Đạt: ứng dụng kết nối bằng role runtime; không dùng tài khoản admin.
 
-- [ ] **1.1a Tạo project Supabase.** Đạt: project hoạt động; giữ connection string bí mật.
-- [ ] **1.1b Chốt vị trí tập hợp schema không phá quy tắc cô lập core.** Đạt: quyết định kiến trúc được ghi ngắn trong manifest; không còn mâu thuẫn Trụ cột 1/2.
-- [ ] **1.1c Chuẩn hóa schema Drizzle theo v1.0-FINAL.** Đạt: cả 6 bảng đủ cột chuẩn, index và đường dẫn đã chốt.
-- [ ] **1.1d Tạo lại migration chưa áp dụng.** Đạt: SQL khớp schema chuẩn và được rà soát.
-- [ ] **1.1e Cấu hình `DATABASE_URL` trong `.env.local`.** Đạt: kết nối local thành công; file bị Git ignore.
-- [ ] **1.1f Chạy `npm run db:migrate`.** Đạt: Supabase có schema `nexus` và đúng 6 bảng.
+## Step 1.2 — Supabase Auth và RLS
 
-### Step 1.2 — Supabase Auth và RLS
-
-- [ ] **1.2a Bật Email Auth.** Đạt: provider Email hoạt động.
-- [ ] **1.2b Tạo helper `requireAuth()` phía server.** Đạt: đọc user ID từ phiên đã xác thực.
+- [ ] **1.2a Bật Email Auth.** Đạt: provider hoạt động.
+- [ ] **1.2b Tạo helper `requireAuth()`.** Đạt: server đọc user ID từ phiên đã xác thực.
 - [ ] **1.2c Tạo trang đăng nhập.** Đạt: đăng nhập/đăng xuất tài khoản thử được.
-- [ ] **1.2d Tạo profile Core sau đăng nhập.** Đạt: profile UUID trùng `auth.users.id`.
-- [ ] **1.2e Tạo DB role runtime không bypass RLS.** Đạt: role chỉ có quyền cần thiết trên `nexus`.
-- [ ] **1.2f Gắn claim Auth vào transaction Drizzle.** Đạt: `auth.uid()` bằng ID phiên hiện tại.
-- [ ] **1.2g Bật RLS và policy sở hữu cho 6 bảng.** Đạt: mọi bảng bật RLS và policy giới hạn đúng owner.
-- [ ] **1.2h Kiểm thử 2 tài khoản.** Đạt: B không thể đọc/sửa dữ liệu A qua truy vấn thật.
+- [ ] **1.2d Tạo profile `nexus.users`.** Đạt: ID trùng `auth.users.id`.
+- [ ] **1.2e Gắn claim Auth vào transaction Drizzle.** Đạt: `auth.uid()` đúng ID phiên.
+- [ ] **1.2f Bật RLS và viết policy sở hữu cho 6 bảng.** Đạt: bảng gốc theo `user_id`, child theo video; bản xóa mềm không lộ qua truy vấn thường.
+- [ ] **1.2g Cấp quyền bảng tối thiểu cho role runtime.** Đạt: role chỉ đọc/ghi thao tác được policy cho phép.
+- [ ] **1.2h Kiểm thử 2 tài khoản qua runtime thật.** Đạt: B không đọc/sửa dữ liệu A.
 
-### Step 1.3 — Module Học tập: thêm/xem bài học
+## Step 1.3 — Học tập: thêm/xem bài học
 
-- [ ] **1.3a Tạo khóa học mẫu.** Đạt: course thuộc đúng user đăng nhập.
-- [ ] **1.3b Viết thao tác thêm bài học.** Đạt: video lưu dưới course của user hiện tại.
-- [ ] **1.3c Tạo form thêm bài học.** Đạt: gửi form tạo một bài học thành công.
-- [ ] **1.3d Viết truy vấn danh sách bài học.** Đạt: chỉ trả bài học của course thuộc user hiện tại.
-- [ ] **1.3e Tạo màn hình danh sách.** Đạt: có Loading, Empty, Error, Success trên Desktop/Mobile.
-- [ ] **1.3f Kiểm tra luồng thêm/xem.** Đạt: typecheck, lint, kiểm thử hai kích thước màn hình và cô lập hai user đều đạt.
+- [ ] **1.3a Tạo khóa học mẫu.** Đạt: course thuộc user đăng nhập.
+- [ ] **1.3b Viết thao tác thêm bài học.** Đạt: video lưu dưới course của đúng owner.
+- [ ] **1.3c Tạo form thêm bài học.** Đạt: gửi form lưu một bài học.
+- [ ] **1.3d Viết truy vấn danh sách.** Đạt: chỉ trả bài học còn hiệu lực của course thuộc user.
+- [ ] **1.3e Tạo màn hình danh sách.** Đạt: Loading/Empty/Error/Success hoạt động trên Desktop/Mobile.
+- [ ] **1.3f Kiểm tra luồng hai tài khoản.** Đạt: typecheck, lint, Desktop/Mobile và cô lập dữ liệu đều đạt.
 
-**Phạm vi:** giai đoạn này chỉ Create/Read; Update/Delete, phụ đề, từ vựng, Work và Finance sẽ có Micro-Steps riêng.
+**Sau giai đoạn 1:** Micro-Steps riêng cho Update/Delete, phụ đề, từ vựng, Work và Finance.

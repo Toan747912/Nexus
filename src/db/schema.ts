@@ -1,3 +1,3 @@
-// Drizzle Kit entry point. Each module owns its own tables.
+// Composition Root: core remains independent of modules.
 export * from "@/core/db/schema";
 export * from "@/modules/learning/db/schema";

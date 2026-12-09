@@ -18,4 +18,4 @@ Upgrade reminders emitted by this project's installed Next.js CLI during `next d
 
 ## Nexus workflow
 
-Read `PROJECT_RULES.md` for the frozen v1.0-FINAL rules and `PROJECT_MANIFEST.md` for the sole project status and next Micro-Step. Work on one Step at a time; after its completion check passes, mark it `[x]` in the manifest before starting another Step. Do not request a full directory tree or old chat history.
+Read `PROJECT_RULES.md` for the current versioned rules and `PROJECT_MANIFEST.md` for the sole project status and next Micro-Step. Work on one Step at a time; after its completion check passes, mark it `[x]` in the manifest before starting another Step. Do not request a full directory tree or old chat history.

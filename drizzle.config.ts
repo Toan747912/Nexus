@@ -7,5 +7,5 @@ export default defineConfig({
   schema: "./src/db/schema.ts",
   out: "./drizzle",
   dialect: "postgresql",
-  ...(process.env.DATABASE_URL ? { dbCredentials: { url: process.env.DATABASE_URL } } : {}),
+  ...(process.env.MIGRATION_DATABASE_URL ? { dbCredentials: { url: process.env.MIGRATION_DATABASE_URL } } : {}),
 });
