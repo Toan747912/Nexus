@@ -12,6 +12,7 @@ import {
 } from "../lib/segment-lesson";
 import { formatMs, isSubtitleContent, parseSrtOrVtt } from "../lib/parse-subtitles";
 import { AiTutorBoard } from "./ai-tutor-board";
+import { SyncedVideoPlayer } from "./synced-video-player";
 import type { TutorLessonGuide } from "../lib/ai-tutor-client";
 
 interface EditorProps {
@@ -175,6 +176,7 @@ export function LessonReferencePanel({
       )}
 
       {lessonData && <LessonCueTimeline cues={lessonData.cues} />}
+      {lessonData && <SyncedVideoPlayer key={lessonData.lesson.id} cues={lessonData.cues} />}
       {lessonData && <AiTutorBoard key={lessonData.lesson.id} userId={userId}
         lessonId={lessonData.lesson.id}
         initialGuide={lessonData.lesson.id === initialLesson?.lesson.id ? initialGuide : null} />}

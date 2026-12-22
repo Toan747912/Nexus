@@ -1,6 +1,6 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** chờ chọn bước tiếp theo
+**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** chờ chọn Hướng 2 hoặc Hướng 3
 
 ## Nền tảng và Database đã hoàn thành
 
@@ -24,6 +24,7 @@
 - Phương án A: migration `0003` đã áp dụng, bảng `learning_lesson_progress` bật RLS/policy owner/quyền runtime. Nghiệm thu trình duyệt 2026-12-22: tài khoản A lưu nháp khi rời trang, AI chấm tiếng Việt và trích đúng đoạn nguồn, F5 giữ câu trả lời/điểm/nhận xét/bằng chứng trên Desktop/Mobile; tài khoản B không thấy dữ liệu A. Đối chiếu bản ghi DB khớp điểm và chỉ số bằng chứng. Gemini đôi lúc trả HTTP 503; thử lại đã thành công. Typecheck/lint 0 lỗi.
 - Phương án B: tải `.srt` hoặc dán `.vtt`, phân tích cue theo mốc thời gian trong file và hiển thị `MM:SS`; khi nguồn thay đổi, tạo phiên bản bài học mới để giữ cue/tiến độ cũ. Trình duyệt Desktop/Mobile đã lưu và F5 giữ timeline, AI hai lớp tạo bài từ VTT; PostgreSQL xác nhận start/end ms khớp file thử. Chưa kiểm tra đồng bộ với video thật.
 - Phương án C: `/` đọc số bài học, lần chấm, điểm gần nhất, bài mới nhất và số cue qua `requireAuth()` + `withUserDb()` dưới RLS. Nghiệm thu 2026-12-22: A thấy 2 phiên bản bài, 1 lần chấm, 100/100, 5 cue và lối vào `/learning`; B mới thấy 0/0/chưa có điểm. Desktop/Mobile, typecheck/lint đều đạt.
+- Hướng 1: video MP4/WebM chọn từ máy, cue đã lưu sáng theo `start_ms`–`end_ms`; bấm cue đưa video tới mốc đầu. Chrome Desktop/Mobile kiểm tra với MP4 thử 45 giây và VTT mẫu: sáng ở 1,5 giây, tắt sau mốc kết thúc, bấm cue nhảy tới 35,00 giây. Video chỉ dùng cục bộ trong phiên trình duyệt; chưa kiểm tra khớp với video bài học thật.
 - Theo quyết định người dùng, bỏ tính năng tạo/CRUD Khóa học và code nháp của nó. Giữ bảng `learning_courses` đã có trong migration để không phá dữ liệu/RLS; bản thử Giảng viên AI không yêu cầu người dùng tự tạo khóa học.
 
 ## Step 2.1 — Supabase SSR, biến môi trường và Auth server
@@ -53,5 +54,6 @@
 
 - [x] **Phương án B — phụ đề theo mốc thời gian (bản thử).** Nhập `.srt`/`.vtt`, lưu cue đúng mốc vào DB, hiển thị `MM:SS`; AI hai lớp hoạt động trên cue có thời gian, typecheck/lint và trình duyệt Desktop/Mobile đạt.
 - [x] **Phương án C — trang Tổng quan `/`.** Hiển thị bài học gần đây, số cue, số lần chấm và điểm mới nhất; có lối vào `/learning`, trạng thái trống, Skeleton, giữ nút đăng xuất; nghiệm thu A/B trên Desktop/Mobile và typecheck/lint đạt.
+- [x] **Hướng 1 — video cục bộ đồng bộ phụ đề.** Player ở trên giảng viên AI; chọn MP4/WebM, tự sáng cue theo thời gian và bấm cue để tua; nghiệm thu Desktop/Mobile với video thử, typecheck/lint đạt.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.
