@@ -1,6 +1,6 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** chờ chọn Hướng 2 hoặc Hướng 3
+**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** Hướng 3 — Build & Push
 
 ## Nền tảng và Database đã hoàn thành
 
@@ -25,6 +25,7 @@
 - Phương án B: tải `.srt` hoặc dán `.vtt`, phân tích cue theo mốc thời gian trong file và hiển thị `MM:SS`; khi nguồn thay đổi, tạo phiên bản bài học mới để giữ cue/tiến độ cũ. Trình duyệt Desktop/Mobile đã lưu và F5 giữ timeline, AI hai lớp tạo bài từ VTT; PostgreSQL xác nhận start/end ms khớp file thử. Chưa kiểm tra đồng bộ với video thật.
 - Phương án C: `/` đọc số bài học, lần chấm, điểm gần nhất, bài mới nhất và số cue qua `requireAuth()` + `withUserDb()` dưới RLS. Nghiệm thu 2026-12-22: A thấy 2 phiên bản bài, 1 lần chấm, 100/100, 5 cue và lối vào `/learning`; B mới thấy 0/0/chưa có điểm. Desktop/Mobile, typecheck/lint đều đạt.
 - Hướng 1: video MP4/WebM chọn từ máy, cue đã lưu sáng theo `start_ms`–`end_ms`; bấm cue đưa video tới mốc đầu. Chrome Desktop/Mobile kiểm tra với MP4 thử 45 giây và VTT mẫu: sáng ở 1,5 giây, tắt sau mốc kết thúc, bấm cue nhảy tới 35,00 giây. Video chỉ dùng cục bộ trong phiên trình duyệt; chưa kiểm tra khớp với video bài học thật.
+- Hướng 2: thư viện liệt kê phiên bản đang hoạt động theo thời điểm tạo, mở bài kèm cue và bài giảng cache, xóa mềm theo owner qua RLS. Nghiệm thu Chrome Desktop/Mobile: A thấy 2 phiên bản, chuyển từ 4 cue sang 3 cue và khôi phục đúng bài giảng cache; xóa mềm bản cũ, F5 giữ bản còn lại. PostgreSQL xác nhận `deleted_at` và 3 cue cũ còn nguyên; B thấy 0 bài, role runtime B đọc/xóa bài A đều 0 hàng. Typecheck/lint 0 lỗi.
 - Theo quyết định người dùng, bỏ tính năng tạo/CRUD Khóa học và code nháp của nó. Giữ bảng `learning_courses` đã có trong migration để không phá dữ liệu/RLS; bản thử Giảng viên AI không yêu cầu người dùng tự tạo khóa học.
 
 ## Step 2.1 — Supabase SSR, biến môi trường và Auth server
@@ -55,5 +56,7 @@
 - [x] **Phương án B — phụ đề theo mốc thời gian (bản thử).** Nhập `.srt`/`.vtt`, lưu cue đúng mốc vào DB, hiển thị `MM:SS`; AI hai lớp hoạt động trên cue có thời gian, typecheck/lint và trình duyệt Desktop/Mobile đạt.
 - [x] **Phương án C — trang Tổng quan `/`.** Hiển thị bài học gần đây, số cue, số lần chấm và điểm mới nhất; có lối vào `/learning`, trạng thái trống, Skeleton, giữ nút đăng xuất; nghiệm thu A/B trên Desktop/Mobile và typecheck/lint đạt.
 - [x] **Hướng 1 — video cục bộ đồng bộ phụ đề.** Player ở trên giảng viên AI; chọn MP4/WebM, tự sáng cue theo thời gian và bấm cue để tua; nghiệm thu Desktop/Mobile với video thử, typecheck/lint đạt.
+- [x] **Hướng 2 — thư viện bài học và lịch sử phiên bản.** Liệt kê, mở phiên bản khác và xóa mềm bài học theo owner; kiểm tra A/B, dữ liệu cũ được giữ, Desktop/Mobile, typecheck/lint đạt.
+- [ ] **Hướng 3 — Build & Push.** Chạy build, kiểm tra artifact/trạng thái Git và đẩy commit đã duyệt lên remote.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.

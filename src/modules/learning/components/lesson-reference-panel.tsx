@@ -11,8 +11,11 @@ import {
   splitTextIntoSegments,
 } from "../lib/segment-lesson";
 import { formatMs, isSubtitleContent, parseSrtOrVtt } from "../lib/parse-subtitles";
+import { loadCachedTutorGuide } from "../actions/tutor-actions";
 import { AiTutorBoard } from "./ai-tutor-board";
+import { LessonLibraryDrawer } from "./lesson-library-drawer";
 import { SyncedVideoPlayer } from "./synced-video-player";
+import { useLessonLibrary } from "./use-lesson-library";
 import type { TutorLessonGuide } from "../lib/ai-tutor-client";
 
 interface EditorProps {
@@ -84,10 +87,12 @@ function LessonCueTimeline({ cues }: { cues: LessonWithCues["cues"] }) {
   );
 }
 
-function LessonHeader({ lessonData, showSource, onToggle }: {
+function LessonHeader({ lessonData, showSource, showLibrary, onToggleSource, onToggleLibrary }: {
   lessonData: LessonWithCues | null;
   showSource: boolean;
-  onToggle: () => void;
+  showLibrary: boolean;
+  onToggleSource: () => void;
+  onToggleLibrary: () => void;
 }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 sm:px-5">
@@ -105,7 +110,10 @@ function LessonHeader({ lessonData, showSource, onToggle }: {
             {lessonData.cues.length} đoạn
           </span>
         )}
-        <Button type="button" variant="outline" size="sm" onClick={onToggle}>
+        <Button type="button" variant="outline" size="sm" onClick={onToggleLibrary}>
+          {showLibrary ? "Ẩn thư viện" : "Thư viện"}
+        </Button>
+        <Button type="button" variant="outline" size="sm" onClick={onToggleSource}>
           {showSource ? "Ẩn nguồn bài học" : "Nguồn bài học"}
         </Button>
       </div>
@@ -143,8 +151,51 @@ function useLessonReference(initialLesson: LessonWithCues | null) {
     });
   }
 
-  return { lessonData, showSource, setShowSource, rawText, setRawText,
+  return { lessonData, setLessonData, showSource, setShowSource, rawText, setRawText,
     error, setError, isPending, handleSaveSample };
+}
+
+function LessonWorkspace({ lesson, userId, guide }: {
+  lesson: LessonWithCues; userId: string; guide: TutorLessonGuide | null;
+}) {
+  return <>
+    <LessonCueTimeline cues={lesson.cues} />
+    <SyncedVideoPlayer key={lesson.lesson.id} cues={lesson.cues} />
+    <AiTutorBoard key={lesson.lesson.id} userId={userId}
+      lessonId={lesson.lesson.id} initialGuide={guide} />
+  </>;
+}
+
+function useSelectedLesson(
+  lessonData: LessonWithCues | null,
+  initialLesson: LessonWithCues | null,
+  initialGuide: TutorLessonGuide | null,
+  setLessonData: (lesson: LessonWithCues | null) => void,
+  setShowSource: (show: boolean) => void
+) {
+  const [selectedGuide, setSelectedGuide] = useState<{
+    lessonId: string; guide: TutorLessonGuide | null;
+  } | null>(null);
+
+  async function select(lesson: LessonWithCues) {
+    const lessonId = lesson.lesson.id;
+    const cached = await loadCachedTutorGuide({ lessonId, supportLevel: "intermediate", allowLatest: true });
+    setSelectedGuide({ lessonId, guide: cached.success ? cached.data : null });
+    setLessonData(lesson);
+    setShowSource(false);
+  }
+
+  function deleted(id: string) {
+    if (lessonData?.lesson.id !== id) return;
+    setLessonData(null);
+    setSelectedGuide(null);
+    setShowSource(true);
+  }
+
+  const guide = selectedGuide?.lessonId === lessonData?.lesson.id && selectedGuide
+    ? selectedGuide.guide
+    : lessonData?.lesson.id === initialLesson?.lesson.id ? initialGuide : null;
+  return { select, deleted, guide };
 }
 
 export function LessonReferencePanel({
@@ -156,13 +207,22 @@ export function LessonReferencePanel({
   initialLesson: LessonWithCues | null;
   initialGuide?: TutorLessonGuide | null;
 }) {
-  const { lessonData, showSource, setShowSource, rawText, setRawText,
+  const { lessonData, setLessonData, showSource, setShowSource, rawText, setRawText,
     error, setError, isPending, handleSaveSample } = useLessonReference(initialLesson);
+  const selection = useSelectedLesson(lessonData, initialLesson, initialGuide,
+    setLessonData, setShowSource);
+  const library = useLessonLibrary(selection.select, selection.deleted);
 
   return (
     <section className="space-y-4">
       <LessonHeader lessonData={lessonData} showSource={showSource}
-        onToggle={() => setShowSource((value) => !value)} />
+        showLibrary={library.showLibrary} onToggleLibrary={library.toggle}
+        onToggleSource={() => setShowSource((value) => !value)} />
+
+      {library.showLibrary && <LessonLibraryDrawer items={library.items}
+        activeLessonId={lessonData?.lesson.id ?? null} status={library.status}
+        loadError={library.error} isBusy={library.isBusy} onRetry={library.reload}
+        onSelect={library.select} onDeleted={library.deleted} />}
 
       {showSource && (
         <LessonSourceDrawer
@@ -171,15 +231,12 @@ export function LessonReferencePanel({
           isPending={isPending}
           onChangeText={setRawText}
           onFileError={setError}
-          onSave={handleSaveSample}
+          onSave={() => { if (library.showLibrary) library.toggle(); handleSaveSample(); }}
         />
       )}
 
-      {lessonData && <LessonCueTimeline cues={lessonData.cues} />}
-      {lessonData && <SyncedVideoPlayer key={lessonData.lesson.id} cues={lessonData.cues} />}
-      {lessonData && <AiTutorBoard key={lessonData.lesson.id} userId={userId}
-        lessonId={lessonData.lesson.id}
-        initialGuide={lessonData.lesson.id === initialLesson?.lesson.id ? initialGuide : null} />}
+      {lessonData && <LessonWorkspace key={lessonData.lesson.id} lesson={lessonData}
+        userId={userId} guide={selection.guide} />}
     </section>
   );
 }
