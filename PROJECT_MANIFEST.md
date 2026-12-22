@@ -1,51 +1,51 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-09 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 1 · **Ưu tiên:** sửa 1.2f, sau đó đối chiếu checklist
+**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** 2.2b
 
-## Nền tảng đã hoàn thành
+## Nền tảng và Database đã hoàn thành
 
-- [x] Git khởi tạo và bản sao đầu tiên trên GitHub (người dùng xác nhận; local có remote `origin`).
-- [x] Quy tắc v1.1: `src/db/schema.ts` là Composition Root; `src/core/*` không import module. Bảng phân loại Root/User/Child; Server Components được đọc DB khi tải đầu; quy tắc được nâng phiên bản có ghi lý do.
-- [x] Drizzle schema: Root `tags/courses/videos/vocabulary` có `user_id` + soft delete + partial index; `users` dùng ID Auth; `subtitle_cues` kế thừa video. FK kép chặn video gắn course khác owner.
-- [x] Mã tách `MIGRATION_DATABASE_URL` (chỉ `drizzle-kit`) và `DATABASE_URL` (chỉ runtime); `.env.example` đã có cả hai. Máy hiện tại có `.env.local` bị Git ignore.
-- [x] Migration gốc `drizzle/0000_mighty_caretaker.sql`: đã thử trên PostgreSQL WASM; Supabase hiện có 6 bảng và policy RLS, chưa đối chiếu lịch sử migration.
-- [x] `npm run typecheck`, `npm run lint`: 0 lỗi/0 cảnh báo. UI không thay đổi trong đợt này.
-- **Lý do v1.1:** xóa mâu thuẫn core/schema; bỏ cột dư ở child; phân quyền hai kết nối DB; dùng cơ chế Server Components của Next.js; cho phép sửa quy tắc có phiên bản.
-- **Trạng thái Supabase cần đối chiếu:** đã có kết nối runtime và policy RLS trên DB thử; bài kiểm thử hai user đạt 3 bước đầu, xóa mềm lỗi `42501`. Migration `0001` sửa policy đã soạn, chưa áp dụng; chưa xác nhận Auth/UI.
-- **Quy ước xóa mềm:** RLS kiểm tra owner; truy vấn dữ liệu thường lọc `deleted_at IS NULL`. Owner thấy bản đã xóa để khôi phục. Không mở schema `nexus` qua Data API trước khi kiểm thử lại.
+- [x] Git khởi tạo, có remote GitHub; mốc Database/RLS đã commit và push (người dùng xác nhận).
+- [x] Kiến trúc v1.1: `src/db/schema.ts` tập hợp schema; `src/core/*` không import module; bảng Root/User/Child tuân theo `PROJECT_RULES.md`.
+- [x] Drizzle schema và migration `0000_mighty_caretaker.sql`: schema `nexus` có 6 bảng; Root có `user_id`, `deleted_at`, partial index; `users.id` trùng Auth ID; FK kép chặn video gắn course khác owner.
+- [x] Tách `MIGRATION_DATABASE_URL` cho migration và `DATABASE_URL` cho runtime; `.env.local` bị Git ignore, không đưa secret vào Git.
+- [x] Supabase Database đã thiết lập và áp dụng migration `0000`, `0001_rls-soft-delete-policy.sql` (người dùng xác nhận).
+- [x] Role `nexus_runtime` có quyền bảng tối thiểu, không `BYPASSRLS`; runtime dùng `DATABASE_URL` của role này.
+- [x] RLS trên cả 6 bảng, policy sở hữu và xóa mềm/khôi phục đã áp dụng qua migration `0001`.
+- [x] `node scripts/verify-rls.mjs` chạy lại 2026-12-11 đạt 5/5: A tạo/đọc; B không đọc/sửa; A xóa mềm; A khôi phục; dữ liệu thử rollback.
+- [x] `withUserDb()` gắn claim người dùng trong transaction Drizzle; kiểm thử A/B xác nhận DB cô lập theo claim.
 
 ## Quy trình
 
-- ChatGPT: kiến trúc, Micro-Steps, manifest. Gemini: code và hướng dẫn từng thao tác cho một Step mỗi lượt.
-- Chỉ manifest này lưu trạng thái (<120 dòng). Step đạt kiểm tra thì đổi `[ ]` thành `[x]` trước Step tiếp theo. Không gửi cây thư mục, chat cũ hoặc secret.
-- Kiểm tra code: typecheck + lint; Step có UI phải kiểm tra trình duyệt Desktop/Mobile. Không coi bản thử PostgreSQL WASM là bằng chứng migration trên Supabase.
+- ChatGPT lập kiến trúc, Micro-Steps và cập nhật manifest; Gemini viết code, hướng dẫn từng thao tác cho một Micro-Step mỗi lượt.
+- Chỉ manifest này lưu trạng thái (<120 dòng). Hoàn tất kiểm tra của Micro-Step rồi đánh dấu `[x]` trước khi bắt đầu bước tiếp theo. Không gửi cây thư mục, chat cũ hoặc secret.
+- Code phải đạt `npm run typecheck` và `npm run lint`; Step có UI phải kiểm tra thực tế trên trình duyệt Desktop và Mobile.
+- Xóa mềm: truy vấn thường lọc `deleted_at IS NULL`; owner vẫn có thể tìm bản đã xóa để khôi phục. Không mở schema `nexus` qua Data API nếu chưa kiểm tra quyền truy cập riêng.
+- Migration `0002` đã xác nhận trong DB (bảng cache/RLS/quyền runtime). Đã sửa lỗi cache client ghi `null` đè lên bài nạp từ server; bỏ `thinkingBudget: 0` và đổi Gemini mặc định sang `gemini-3.5-flash-lite`. `npm run typecheck` và `npm run lint` chạy lại 2026-12-22: 0 lỗi. Chưa nghiệm thu F5, tạo bài mới với model này, UI Desktop/Mobile và profile `nexus.users`.
+- Theo quyết định người dùng, bỏ tính năng tạo/CRUD Khóa học và code nháp của nó. Giữ bảng `learning_courses` đã có trong migration để không phá dữ liệu/RLS; bản thử Giảng viên AI không yêu cầu người dùng tự tạo khóa học.
 
-## Step 1.1 — Kết nối Supabase và áp dụng migration sạch
+## Step 2.1 — Supabase SSR, biến môi trường và Auth server
 
-- [ ] **1.1a Tạo project Supabase.** Đạt: project hoạt động, chưa lưu dữ liệu thật.
-- [ ] **1.1b Cấu hình `MIGRATION_DATABASE_URL` trong `.env.local`.** Đạt: admin URL kết nối được, file bị Git ignore.
-- [ ] **1.1c Áp dụng `npm run db:migrate` lên project mới.** Đạt: schema `nexus` có đúng 6 bảng và migration được ghi nhận.
-- [ ] **1.1d Tạo role runtime không `BYPASSRLS`.** Đạt: role đăng nhập được, chưa có quyền truy cập bảng trước khi RLS.
-- [ ] **1.1e Cấu hình `DATABASE_URL` trong `.env.local`.** Đạt: ứng dụng kết nối bằng role runtime; không dùng tài khoản admin.
+- [x] **2.1a Cài `@supabase/ssr` và `@supabase/supabase-js`.** Đạt: cập nhật `package.json` và lockfile; typecheck/lint đạt.
+- [x] **2.1b Cấu hình Supabase URL và anon key.** Đạt: `.env.example` mô tả `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`; `.env.local` có giá trị thật và bị Git ignore; không dùng service role key ở client.
+- [x] **2.1c Tạo helper `requireAuth()` tại `src/core/auth/`.** Đạt: lấy `userId` từ session đã xác thực trên server; từ chối khi chưa đăng nhập; không nhận `userId` từ trình duyệt; typecheck/lint đạt.
 
-## Step 1.2 — Supabase Auth và RLS
+## Step 2.2 — Đăng nhập, đăng ký và phiên trình duyệt
 
-- [ ] **1.2a Bật Email Auth.** Đạt: provider hoạt động.
-- [ ] **1.2b Tạo helper `requireAuth()`.** Đạt: server đọc user ID từ phiên đã xác thực.
-- [ ] **1.2c Tạo trang đăng nhập.** Đạt: đăng nhập/đăng xuất tài khoản thử được.
-- [ ] **1.2d Tạo profile `nexus.users`.** Đạt: ID trùng `auth.users.id`.
-- [ ] **1.2e Gắn claim Auth vào transaction Drizzle.** Đạt: `auth.uid()` đúng ID phiên.
-- [ ] **1.2f Bật RLS và viết policy sở hữu cho 6 bảng.** Đạt: áp dụng migration `0001`; owner xóa mềm/khôi phục được, truy vấn thường lọc bản đã xóa.
-- [ ] **1.2g Cấp quyền bảng tối thiểu cho role runtime.** Đạt: role chỉ đọc/ghi thao tác được policy cho phép.
-- [ ] **1.2h Kiểm thử 2 tài khoản qua runtime thật.** Đạt: chạy `node scripts/verify-rls.mjs`; B không đọc/sửa dữ liệu A, xóa mềm/khôi phục đạt, dữ liệu thử rollback.
+- [x] **2.2a Cấu hình Email + Password trong Supabase Auth.** `/auth/v1/settings` kiểm tra lại 2026-12-11: HTTP 200, Email bật, đăng ký mở, auto-confirm bật. Nếu bật xác nhận qua email sau này, cần cấu hình URL callback.
+- [ ] **2.2b Tạo trang Đăng nhập / Đăng ký tối giản.** Đạt: người dùng thật tạo tài khoản và đăng nhập bằng email + mật khẩu; có trạng thái lỗi và chờ.
+- [ ] **2.2c Tạo Callback và Sign-out.** Đạt: callback thiết lập session server, đăng xuất xóa phiên; tải lại trang vẫn nhận đúng trạng thái đăng nhập.
+- [ ] **2.2d Tạo profile người dùng sau đăng ký.** Đạt: mỗi tài khoản thật có đúng một `nexus.users` với ID trùng `auth.users.id`; kiểm tra quyền RLS bằng hai tài khoản.
+- [ ] **2.2e Kiểm tra Auth trên trình duyệt.** Đạt: đăng ký/đăng nhập/đăng xuất, tải lại phiên, lỗi và trạng thái chờ; Desktop/Mobile, typecheck/lint đều đạt.
 
-## Step 1.3 — Học tập: thêm/xem bài học
+## Step 2.3 — Bản thử Giảng viên AI từ khóa học tiếng Anh (đang triển khai)
 
-- [ ] **1.3a Tạo khóa học mẫu.** Đạt: course thuộc user đăng nhập.
-- [ ] **1.3b Viết thao tác thêm bài học.** Đạt: video lưu dưới course của đúng owner.
-- [ ] **1.3c Tạo form thêm bài học.** Đạt: gửi form lưu một bài học.
-- [ ] **1.3d Viết truy vấn danh sách.** Đạt: chỉ trả bài học còn hiệu lực của course thuộc user.
-- [ ] **1.3e Tạo màn hình danh sách.** Đạt: Loading/Empty/Error/Success hoạt động trên Desktop/Mobile.
-- [ ] **1.3f Kiểm tra luồng hai tài khoản.** Đạt: typecheck, lint, Desktop/Mobile và cô lập dữ liệu đều đạt.
+- **Mục tiêu:** chủ động dạy từ video và văn bản của một bài học thật; giúp người học hiểu kiến thức bằng tiếng Việt, rồi dần tự nghe/đọc hiểu tiếng Anh gốc. Đánh giá hiểu kiến thức và hiểu tiếng Anh riêng, dựa trên câu trả lời chứ không theo số câu hỏi cố định.
+- [ ] **2.3a Chọn một bài học thật và kiểm tra nguồn.** Đạt: xác định video, văn bản, phụ đề/transcript có thể truy cập hợp lệ và cách lấy nội dung phù hợp. Dán URL chỉ là một phương án; nếu cần đăng nhập hoặc nguồn không trích xuất được, dùng nội dung người học cung cấp để thử trước.
+- [x] **2.3b Lưu tham chiếu bài học có nguồn gốc (bản thử).** Lưu URL bài học, văn bản tiếng Anh chia 5 đoạn, thứ tự/mốc thời gian mẫu và owner qua `requireAuth()` + `withUserDb()`; dữ liệu chịu RLS. Chưa tự trích xuất video hoặc kiểm chứng mốc thời gian thực; phần này thuộc 2.3a/2.3g.
+- [x] **2.3c Dạy hai lớp: kiến thức và tiếng Anh (bản thử).** Có tóm tắt tiếng Việt, đối chiếu từng câu tiếng Anh gốc, từ khóa, bản dịch tùy 3 mức hỗ trợ và câu hỏi kiểm tra. Gemini/OpenAI qua adapter server; JSON được kiểm tra, cache DB theo hash kể cả model được chọn. `/learning` nạp cache trên server và giữ bài khi client đọc cache trống; DB đã có 1 bài giảng khớp 5 đoạn. Chưa nghiệm thu F5, tạo bài mới với Gemini 3.5 và luyện nghe từ video; theo dõi tại 2.3g.
+- [ ] **2.3d Dẫn dắt và chữa đúng nguyên nhân.** Đạt: giảng viên tự chọn điểm dừng, đặt câu hỏi theo các ý cốt lõi; phân biệt kẹt vì nghe, từ vựng hay kiến thức nền để đổi cách dạy trước khi đi tiếp.
+- [ ] **2.3e Đánh giá bằng chứng hiểu.** Đạt: câu hỏi bao quát nội dung, không cố định số lượng; đối chiếu câu trả lời với nguồn để nêu phần đã hiểu/chưa chắc/cần học lại và lý do; thử một đoạn mới để kiểm tra khả năng tự hiểu.
+- [ ] **2.3f Cá nhân hóa sau mỗi buổi.** Đạt: hồ sơ học tập ghi riêng tiến bộ kiến thức và tiếng Anh, gắn từng nhận xét với câu trả lời; người học xem/sửa được, buổi sau điều chỉnh cách dạy từ bằng chứng đó.
+- [ ] **2.3g Kiểm tra bản thử với người học.** Đạt: F5 giữ bài cache, tạo bài mới với model đã chọn, một bài thật học trọn luồng trên Desktop/Mobile; kiểm tra hai tài khoản, nguồn dẫn/mốc video thật, luyện nghe, chất lượng nhận xét AI, chi phí gọi AI, typecheck và lint trước khi mở rộng.
 
-**Sau giai đoạn 1:** Micro-Steps riêng cho Update/Delete, phụ đề, từ vựng, Work và Finance.
+**Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, phụ đề, từ vựng, Work và Finance.

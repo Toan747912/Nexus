@@ -1,5 +1,5 @@
 import { isNull, sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, text, timestamp, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { check, foreignKey, index, integer, jsonb, text, timestamp, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 import { users } from "@/core/db/schema";
 import { nexus } from "@/core/db/namespace";
 
@@ -65,4 +65,14 @@ export const vocabulary = nexus.table("learning_vocabulary", {
 }, (table) => [
   index("learning_vocabulary_user_active_idx").on(table.userId).where(isNull(table.deletedAt)),
   index("learning_vocabulary_cue_idx").on(table.sourceCueId),
+]);
+
+export const tutorGuideCache = nexus.table("learning_tutor_guide_cache", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  contentHash: varchar("content_hash", { length: 64 }).notNull(),
+  guide: jsonb("guide").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("learning_tutor_cache_user_hash_unique").on(table.userId, table.contentHash),
 ]);

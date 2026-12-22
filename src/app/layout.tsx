@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { AppNavigation } from "@/core/components/app-navigation";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -13,10 +12,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="vi">
       <body className="min-h-dvh bg-background text-foreground antialiased">
-        <div className="min-h-dvh md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-          <AppNavigation />
-          <main id="main-content" className="min-w-0 px-5 pb-28 pt-8 sm:px-8 md:px-10 md:pb-10 md:pt-10">{children}</main>
-        </div>
+        {children}
       </body>
     </html>
   );
