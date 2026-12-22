@@ -1,6 +1,6 @@
 "use server";
 
-import { and, asc, desc, eq, isNull } from "drizzle-orm";
+import { and, asc, desc, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { requireAuth, UnauthenticatedError } from "@/core/auth/require-auth";
 import { fail, ok, type ActionResult } from "@/core/types/result";
@@ -57,6 +57,7 @@ async function findActiveLesson(tx: UserTx, userId: string, courseId: string, le
         isNull(videos.deletedAt)
       )
     )
+    .orderBy(desc(videos.position))
     .limit(1);
   return lesson;
 }
@@ -73,7 +74,8 @@ async function createLessonWithCues(
   tx: UserTx,
   userId: string,
   courseId: string,
-  input: SaveLessonReferenceInput
+  input: SaveLessonReferenceInput,
+  position: number
 ) {
   const [lesson] = await tx
     .insert(videos)
@@ -82,7 +84,7 @@ async function createLessonWithCues(
       courseId,
       title: input.lessonTitle,
       sourceUrl: input.lessonUrl,
-      position: 0,
+      position,
     })
     .returning();
   if (!lesson) throw new Error("Could not create lesson reference");
@@ -108,10 +110,23 @@ async function saveReferenceInTx(
   input: SaveLessonReferenceInput
 ): Promise<LessonWithCues> {
   const course = await ensureOwnerCourse(tx, userId, input.courseTitle, input.courseUrl);
+  await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${course.id}, 0))`);
   const existing = await findActiveLesson(tx, userId, course.id, input.lessonUrl);
-  const { lesson, cues } = existing
-    ? { lesson: existing, cues: await getLessonCues(tx, existing.id) }
-    : await createLessonWithCues(tx, userId, course.id, input);
+  if (existing) {
+    const cues = await getLessonCues(tx, existing.id);
+    const unchanged = cues.length === input.segments.length && cues.every((cue, index) => {
+      const segment = input.segments[index];
+      return cue.startMs === segment?.startMs && cue.endMs === segment.endMs &&
+        cue.text === segment.text && cue.languageCode === segment.languageCode;
+    });
+    if (unchanged) return { lesson: existing, courseTitle: course.title, cues };
+  }
+  const [latest] = await tx.select({ position: videos.position }).from(videos)
+    .where(and(eq(videos.courseId, course.id), eq(videos.userId, userId), isNull(videos.deletedAt)))
+    .orderBy(desc(videos.position)).limit(1);
+  const { lesson, cues } = await createLessonWithCues(
+    tx, userId, course.id, input, (latest?.position ?? -1) + 1
+  );
   return { lesson, courseTitle: course.title, cues };
 }
 
