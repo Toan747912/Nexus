@@ -10,6 +10,7 @@ import type {
   TutorLessonSegment,
 } from "../lib/ai-tutor-client";
 import { AiModelSelector } from "./ai-model-selector";
+import { CheckQuestionCard } from "./check-question-card";
 
 const LEVEL_OPTIONS: { value: SupportLevel; label: string }[] = [
   { value: "beginner", label: "Mới bắt đầu (Dịch đủ)" },
@@ -74,7 +75,7 @@ function SegmentCard({
   );
 }
 
-function TutorGuideView({ guide }: { guide: TutorLessonGuide }) {
+function TutorGuideView({ guide, lessonId, userId }: { guide: TutorLessonGuide; lessonId: string; userId: string }) {
   const [revealed, setRevealed] = useState<Record<number, boolean>>({});
 
   return (
@@ -106,14 +107,8 @@ function TutorGuideView({ guide }: { guide: TutorLessonGuide }) {
         </div>
       </div>
 
-      <div className="rounded-2xl border border-amber-200 bg-amber-50/80 p-5 text-sm text-amber-950">
-        <p className="text-xs font-bold uppercase tracking-wider text-amber-700">
-          Thử thách hiểu bài
-        </p>
-        <p className="mt-1.5 text-base font-medium leading-relaxed">
-          {guide.checkQuestionVi}
-        </p>
-      </div>
+      <CheckQuestionCard userId={userId} lessonId={lessonId} questionVi={guide.checkQuestionVi}
+        sourceTexts={guide.segments.map((segment) => segment.enText)} />
     </div>
   );
 }
@@ -150,8 +145,10 @@ function TutorToolbar({ level, guide, isPending, showSettings, onLevelChange, on
   );
 }
 
-function TutorContent({ guide, isPending, error }: {
+function TutorContent({ guide, lessonId, userId, isPending, error }: {
   guide: TutorLessonGuide | null;
+  lessonId: string;
+  userId: string;
   isPending: boolean;
   error: string | null;
 }) {
@@ -165,7 +162,7 @@ function TutorContent({ guide, isPending, error }: {
           {error}
         </p>
       )}
-      {guide ? <TutorGuideView guide={guide} /> : (
+      {guide ? <TutorGuideView guide={guide} lessonId={lessonId} userId={userId} /> : (
         <div className="rounded-3xl border border-dashed border-indigo-200 bg-indigo-50/40 p-10 text-center">
           <p className="text-base font-semibold text-indigo-900">Sẵn sàng cho buổi học của bạn</p>
           <p className="mt-1 text-sm text-slate-600">
@@ -206,9 +203,11 @@ function useCachedGuide(
 }
 
 export function AiTutorBoard({
+  userId,
   lessonId,
   initialGuide = null,
 }: {
+  userId: string;
   lessonId: string;
   initialGuide?: TutorLessonGuide | null;
 }) {
@@ -249,7 +248,7 @@ export function AiTutorBoard({
           setVerifiedModel(null);
         }} onVerified={setVerifiedModel} />
       )}
-      <TutorContent guide={guide} isPending={isPending} error={error} />
+      <TutorContent guide={guide} lessonId={lessonId} userId={userId} isPending={isPending} error={error} />
     </section>
   );
 }

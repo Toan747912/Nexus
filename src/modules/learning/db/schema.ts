@@ -1,5 +1,5 @@
 import { isNull, sql } from "drizzle-orm";
-import { check, foreignKey, index, integer, jsonb, text, timestamp, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
+import { boolean, check, foreignKey, index, integer, jsonb, text, timestamp, unique, uniqueIndex, uuid, varchar } from "drizzle-orm/pg-core";
 import { users } from "@/core/db/schema";
 import { nexus } from "@/core/db/namespace";
 
@@ -75,4 +75,23 @@ export const tutorGuideCache = nexus.table("learning_tutor_guide_cache", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   uniqueIndex("learning_tutor_cache_user_hash_unique").on(table.userId, table.contentHash),
+]);
+
+export const lessonProgress = nexus.table("learning_lesson_progress", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  videoId: uuid("video_id").notNull().references(() => videos.id, { onDelete: "cascade" }),
+  contentHash: varchar("content_hash", { length: 64 }).notNull(),
+  questionText: text("question_text").notNull(),
+  answerText: text("answer_text").notNull(),
+  isCorrect: boolean("is_correct").notNull(),
+  feedbackVi: text("feedback_vi").notNull(),
+  evidenceIndices: jsonb("evidence_indices").$type<number[]>().notNull().default([]),
+  score: integer("score").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  uniqueIndex("learning_progress_user_hash_unique").on(table.userId, table.contentHash),
+  index("learning_progress_user_video_created_idx").on(table.userId, table.videoId, table.createdAt),
+  check("learning_progress_score_range", sql`${table.score} between 0 and 100`),
 ]);

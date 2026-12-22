@@ -42,7 +42,7 @@ async function LearningContent() {
           {result.message}
         </p>
       ) : (
-        <LessonReferencePanel initialLesson={result.data}
+        <LessonReferencePanel userId={user.userId} initialLesson={result.data}
           initialGuide={cached?.success ? cached.data : null} />
       )}
     </div>

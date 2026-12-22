@@ -1,6 +1,6 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** 2.2b
+**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** Phương án B — phụ đề `.srt`/`.vtt` theo mốc thời gian
 
 ## Nền tảng và Database đã hoàn thành
 
@@ -21,6 +21,7 @@
 - Code phải đạt `npm run typecheck` và `npm run lint`; Step có UI phải kiểm tra thực tế trên trình duyệt Desktop và Mobile.
 - Xóa mềm: truy vấn thường lọc `deleted_at IS NULL`; owner vẫn có thể tìm bản đã xóa để khôi phục. Không mở schema `nexus` qua Data API nếu chưa kiểm tra quyền truy cập riêng.
 - Migration `0002` đã xác nhận trong DB (bảng cache/RLS/quyền runtime). Đã sửa lỗi cache client ghi `null` đè lên bài nạp từ server; bỏ `thinkingBudget: 0` và đổi Gemini mặc định sang `gemini-3.5-flash-lite`. `npm run typecheck` và `npm run lint` chạy lại 2026-12-22: 0 lỗi. Chưa nghiệm thu F5, tạo bài mới với model này, UI Desktop/Mobile và profile `nexus.users`.
+- Phương án A: migration `0003` đã áp dụng, bảng `learning_lesson_progress` bật RLS/policy owner/quyền runtime. Nghiệm thu trình duyệt 2026-12-22: tài khoản A lưu nháp khi rời trang, AI chấm tiếng Việt và trích đúng đoạn nguồn, F5 giữ câu trả lời/điểm/nhận xét/bằng chứng trên Desktop/Mobile; tài khoản B không thấy dữ liệu A. Đối chiếu bản ghi DB khớp điểm và chỉ số bằng chứng. Gemini đôi lúc trả HTTP 503; thử lại đã thành công. Typecheck/lint 0 lỗi.
 - Theo quyết định người dùng, bỏ tính năng tạo/CRUD Khóa học và code nháp của nó. Giữ bảng `learning_courses` đã có trong migration để không phá dữ liệu/RLS; bản thử Giảng viên AI không yêu cầu người dùng tự tạo khóa học.
 
 ## Step 2.1 — Supabase SSR, biến môi trường và Auth server
@@ -44,8 +45,10 @@
 - [x] **2.3b Lưu tham chiếu bài học có nguồn gốc (bản thử).** Lưu URL bài học, văn bản tiếng Anh chia 5 đoạn, thứ tự/mốc thời gian mẫu và owner qua `requireAuth()` + `withUserDb()`; dữ liệu chịu RLS. Chưa tự trích xuất video hoặc kiểm chứng mốc thời gian thực; phần này thuộc 2.3a/2.3g.
 - [x] **2.3c Dạy hai lớp: kiến thức và tiếng Anh (bản thử).** Có tóm tắt tiếng Việt, đối chiếu từng câu tiếng Anh gốc, từ khóa, bản dịch tùy 3 mức hỗ trợ và câu hỏi kiểm tra. Gemini/OpenAI qua adapter server; JSON được kiểm tra, cache DB theo hash kể cả model được chọn. `/learning` nạp cache trên server và giữ bài khi client đọc cache trống; DB đã có 1 bài giảng khớp 5 đoạn. Chưa nghiệm thu F5, tạo bài mới với Gemini 3.5 và luyện nghe từ video; theo dõi tại 2.3g.
 - [ ] **2.3d Dẫn dắt và chữa đúng nguyên nhân.** Đạt: giảng viên tự chọn điểm dừng, đặt câu hỏi theo các ý cốt lõi; phân biệt kẹt vì nghe, từ vựng hay kiến thức nền để đổi cách dạy trước khi đi tiếp.
-- [ ] **2.3e Đánh giá bằng chứng hiểu.** Đạt: câu hỏi bao quát nội dung, không cố định số lượng; đối chiếu câu trả lời với nguồn để nêu phần đã hiểu/chưa chắc/cần học lại và lý do; thử một đoạn mới để kiểm tra khả năng tự hiểu.
+- [x] **2.3e Đánh giá bằng chứng hiểu (bản thử Phương án A).** Đạt checklist A/B trên trình duyệt: nháp, chấm AI theo nguồn với điểm/nhận xét/bằng chứng, F5 giữ dữ liệu từ `learning_lesson_progress`, B không thấy dữ liệu A; Desktop/Mobile, typecheck/lint đạt. Mở rộng số câu hỏi và thử đoạn mới theo dõi tại 2.3g.
 - [ ] **2.3f Cá nhân hóa sau mỗi buổi.** Đạt: hồ sơ học tập ghi riêng tiến bộ kiến thức và tiếng Anh, gắn từng nhận xét với câu trả lời; người học xem/sửa được, buổi sau điều chỉnh cách dạy từ bằng chứng đó.
-- [ ] **2.3g Kiểm tra bản thử với người học.** Đạt: F5 giữ bài cache, tạo bài mới với model đã chọn, một bài thật học trọn luồng trên Desktop/Mobile; kiểm tra hai tài khoản, nguồn dẫn/mốc video thật, luyện nghe, chất lượng nhận xét AI, chi phí gọi AI, typecheck và lint trước khi mở rộng.
+- [ ] **2.3g Kiểm tra bản thử với người học.** Đạt: F5 giữ bài cache, tạo bài mới với model đã chọn, một bài thật học trọn luồng trên Desktop/Mobile; kiểm tra hai tài khoản, nguồn dẫn/mốc video thật, luyện nghe, nhiều câu hỏi tùy nội dung và một đoạn mới để đo khả năng tự hiểu, chất lượng nhận xét AI, chi phí gọi AI, typecheck và lint trước khi mở rộng.
+
+- [ ] **Phương án B — phụ đề theo mốc thời gian.** Thiết kế nhập `.srt`/`.vtt`, lưu cue và hiển thị/đối chiếu theo thời gian; chưa bắt đầu triển khai.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, phụ đề, từ vựng, Work và Finance.

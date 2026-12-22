@@ -78,9 +78,11 @@ function LessonHeader({ lessonData, showSource, onToggle }: {
 }
 
 export function LessonReferencePanel({
+  userId,
   initialLesson,
   initialGuide = null,
 }: {
+  userId: string;
   initialLesson: LessonWithCues | null;
   initialGuide?: TutorLessonGuide | null;
 }) {
@@ -122,7 +124,7 @@ export function LessonReferencePanel({
         />
       )}
 
-      {lessonData && <AiTutorBoard lessonId={lessonData.lesson.id} initialGuide={initialGuide} />}
+      {lessonData && <AiTutorBoard userId={userId} lessonId={lessonData.lesson.id} initialGuide={initialGuide} />}
     </section>
   );
 }
