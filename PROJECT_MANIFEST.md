@@ -1,6 +1,6 @@
 # Nexus — Project Manifest
 
-**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** Phương án C — mở rộng trang Tổng quan `/`
+**Ngày:** 2026-12-22 · **Quy tắc:** `PROJECT_RULES.md` v1.1 · **Giai đoạn:** 2 · **Micro-Step kế tiếp:** chờ chọn bước tiếp theo
 
 ## Nền tảng và Database đã hoàn thành
 
@@ -23,6 +23,7 @@
 - Migration `0002` đã xác nhận trong DB (bảng cache/RLS/quyền runtime). Đã sửa lỗi cache client ghi `null` đè lên bài nạp từ server; bỏ `thinkingBudget: 0` và đổi Gemini mặc định sang `gemini-3.5-flash-lite`. `npm run typecheck` và `npm run lint` chạy lại 2026-12-22: 0 lỗi. Chưa nghiệm thu F5, tạo bài mới với model này, UI Desktop/Mobile và profile `nexus.users`.
 - Phương án A: migration `0003` đã áp dụng, bảng `learning_lesson_progress` bật RLS/policy owner/quyền runtime. Nghiệm thu trình duyệt 2026-12-22: tài khoản A lưu nháp khi rời trang, AI chấm tiếng Việt và trích đúng đoạn nguồn, F5 giữ câu trả lời/điểm/nhận xét/bằng chứng trên Desktop/Mobile; tài khoản B không thấy dữ liệu A. Đối chiếu bản ghi DB khớp điểm và chỉ số bằng chứng. Gemini đôi lúc trả HTTP 503; thử lại đã thành công. Typecheck/lint 0 lỗi.
 - Phương án B: tải `.srt` hoặc dán `.vtt`, phân tích cue theo mốc thời gian trong file và hiển thị `MM:SS`; khi nguồn thay đổi, tạo phiên bản bài học mới để giữ cue/tiến độ cũ. Trình duyệt Desktop/Mobile đã lưu và F5 giữ timeline, AI hai lớp tạo bài từ VTT; PostgreSQL xác nhận start/end ms khớp file thử. Chưa kiểm tra đồng bộ với video thật.
+- Phương án C: `/` đọc số bài học, lần chấm, điểm gần nhất, bài mới nhất và số cue qua `requireAuth()` + `withUserDb()` dưới RLS. Nghiệm thu 2026-12-22: A thấy 2 phiên bản bài, 1 lần chấm, 100/100, 5 cue và lối vào `/learning`; B mới thấy 0/0/chưa có điểm. Desktop/Mobile, typecheck/lint đều đạt.
 - Theo quyết định người dùng, bỏ tính năng tạo/CRUD Khóa học và code nháp của nó. Giữ bảng `learning_courses` đã có trong migration để không phá dữ liệu/RLS; bản thử Giảng viên AI không yêu cầu người dùng tự tạo khóa học.
 
 ## Step 2.1 — Supabase SSR, biến môi trường và Auth server
@@ -51,6 +52,6 @@
 - [ ] **2.3g Kiểm tra bản thử với người học.** Đạt: F5 giữ bài cache, tạo bài mới với model đã chọn, một bài thật học trọn luồng trên Desktop/Mobile; kiểm tra hai tài khoản, nguồn dẫn/mốc video thật, luyện nghe, nhiều câu hỏi tùy nội dung và một đoạn mới để đo khả năng tự hiểu, chất lượng nhận xét AI, chi phí gọi AI, typecheck và lint trước khi mở rộng.
 
 - [x] **Phương án B — phụ đề theo mốc thời gian (bản thử).** Nhập `.srt`/`.vtt`, lưu cue đúng mốc vào DB, hiển thị `MM:SS`; AI hai lớp hoạt động trên cue có thời gian, typecheck/lint và trình duyệt Desktop/Mobile đạt.
-- [ ] **Phương án C — trang Tổng quan `/`.** Hiển thị bài học gần đây, tiến độ học và lối vào nhanh; chưa bắt đầu triển khai.
+- [x] **Phương án C — trang Tổng quan `/`.** Hiển thị bài học gần đây, số cue, số lần chấm và điểm mới nhất; có lối vào `/learning`, trạng thái trống, Skeleton, giữ nút đăng xuất; nghiệm thu A/B trên Desktop/Mobile và typecheck/lint đạt.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.

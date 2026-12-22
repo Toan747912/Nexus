@@ -1,46 +1,57 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { signOutAction } from "@/core/auth/auth-actions";
 import { getOptionalAuth } from "@/core/auth/require-auth";
+import { getLearningOverview, LearningOverviewCard } from "@/modules/learning";
 
-async function HomeContent() {
+export const metadata: Metadata = { title: "Tổng quan — Nexus" };
+
+function OverviewSkeleton() {
+  return (
+    <div role="status" aria-label="Đang tải tổng quan" className="mx-auto max-w-5xl animate-pulse space-y-5">
+      <div className="h-9 w-64 rounded-lg bg-slate-200" />
+      <div className="grid gap-4 sm:grid-cols-3">
+        {[0, 1, 2].map((index) => <div key={index} className="h-28 rounded-2xl border bg-card/60" />)}
+      </div>
+      <div className="h-40 rounded-3xl bg-indigo-100" />
+    </div>
+  );
+}
+
+async function OverviewContent() {
   await connection();
   const user = await getOptionalAuth();
-  if (!user) {
-    redirect("/login");
-  }
+  if (!user) redirect("/login");
+  const result = await getLearningOverview();
 
   return (
-    <div className="mx-auto max-w-3xl rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto max-w-5xl space-y-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold text-zinc-900">Nexus — Learning Workspace</h1>
-          <p className="mt-1 text-sm text-zinc-500">
-            Đang đăng nhập: <span className="font-medium text-zinc-800">{user.email}</span>
-          </p>
-          <p className="mt-0.5 font-mono text-xs text-zinc-400">ID: {user.userId}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Không gian của bạn</p>
+          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+            Xin chào, {user.email?.split("@")[0] ?? "bạn"}
+          </h1>
+          <p className="mt-2 text-sm text-slate-600">Tiếp tục học từ nơi bạn đã dừng lại.</p>
         </div>
-
         <form action={signOutAction}>
-          <button
-            type="submit"
-            className="rounded-lg border border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
-          >
+          <button type="submit"
+            className="min-h-11 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600">
             Đăng xuất
           </button>
         </form>
       </div>
+      {result.success ? <LearningOverviewCard data={result.data} /> : (
+        <p role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+          {result.message}
+        </p>
+      )}
     </div>
   );
 }
 
 export default function HomePage() {
-  return (
-    <main className="min-h-screen bg-zinc-50 px-4 py-8">
-      <Suspense fallback={<p role="status">Đang kiểm tra phiên đăng nhập...</p>}>
-        <HomeContent />
-      </Suspense>
-    </main>
-  );
+  return <Suspense fallback={<OverviewSkeleton />}><OverviewContent /></Suspense>;
 }
