@@ -62,5 +62,7 @@
 - [x] **Flashcards từ khóa sau Lớp 2.** Gom `keyTerms` không trùng từ các đoạn AI, lật thẻ xem giải thích tiếng Việt và câu tiếng Anh gốc; nút Trước/Tiếp hoạt động trên Desktop/Mobile. Typecheck/lint đạt.
 - [x] **Playwright E2E smoke test.** `npm run test:e2e` chạy Chromium headless trên Desktop và Mobile; xác nhận `/` và `/learning` chuyển khách về `/login`, form hiển thị, không tràn ngang hay lỗi console/page. Typecheck, lint và 2/2 test đạt.
 - [x] **Playwright E2E luồng học tập A/B.** Tài khoản A tạo bài không URL, F5 và Thư viện giữ bài; đăng xuất rồi B không thấy bài của A. Bước flashcards chạy có điều kiện khi bài đã có cache. Suite Desktop/Mobile chạy tuần tự vì dùng chung tài khoản thử; `npm run test:e2e` đạt 4/4, typecheck/lint đạt.
+- [x] **Tinh chỉnh UI Tổng quan và Thư viện Mobile.** Lời chào dài được rút gọn; hành động tiếp tục học đứng trước thống kê; chữ phụ Thư viện rõ hơn, tên bài hiển thị đủ và nút nằm hàng riêng; Thư viện/Form tự đóng lẫn nhau. Playwright Desktop/Mobile xác nhận CTA trong màn hình đầu, không tràn ngang và hai panel hoạt động đúng; E2E 4/4, typecheck/lint đạt.
+- [x] **Icon Nexus và favicon.** `src/app/icon.svg` hiển thị biểu tượng N nền gradient; rewrite `/favicon.ico` sang `/icon.svg`. GET trực tiếp cả hai URL trả 200 SVG; Playwright Desktop/Mobile mở `/` và `/learning` không còn lỗi Console/HTTP. Typecheck/lint và E2E 4/4 đạt.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.

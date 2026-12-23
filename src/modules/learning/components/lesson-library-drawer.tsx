@@ -26,22 +26,23 @@ function LibraryRow({ item, active, disabled, deleting, onSelect, onDelete }: {
   onSelect: (id: string) => void; onDelete: (id: string) => void;
 }) {
   return (
-    <li className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border p-3 text-sm ${active
+    <li className={`flex flex-col gap-3 rounded-xl border p-4 transition sm:flex-row sm:items-center sm:justify-between ${active
       ? "border-indigo-300 bg-indigo-50/70" : "border-slate-200/80 bg-slate-50/50"}`}>
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-semibold text-slate-900">{item.title}</p>
-        <p className="truncate text-xs text-slate-500">
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="break-words text-base font-semibold leading-snug text-slate-900">{item.title}</p>
+        <p className="text-sm text-slate-600">
           {item.courseTitle} · {item.cueCount} đoạn · {formatDate(item.updatedAt)}
         </p>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-2 sm:shrink-0">
         <Button type="button" size="sm" variant={active ? "secondary" : "outline"}
-          onClick={() => onSelect(item.id)} disabled={active || disabled}>
+          onClick={() => onSelect(item.id)} disabled={active || disabled}
+          className="min-h-11 flex-1 sm:flex-none">
           {active ? "Đang học" : "Mở bài"}
         </Button>
         <Button type="button" size="sm" variant="ghost" disabled={disabled}
           onClick={() => onDelete(item.id)}
-          className="text-rose-600 hover:bg-rose-50 hover:text-rose-700">
+          className="min-h-11 flex-1 text-rose-600 hover:bg-rose-50 hover:text-rose-700 sm:flex-none">
           {deleting ? "Đang xóa..." : "Xóa"}
         </Button>
       </div>

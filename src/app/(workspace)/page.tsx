@@ -29,10 +29,12 @@ async function OverviewContent() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-indigo-600">Không gian của bạn</p>
-          <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
-            Xin chào, {user.email?.split("@")[0] ?? "bạn"}
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-600">Không gian của bạn</p>
+          <h1 className="mt-1 truncate text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
+            Xin chào, <span className="inline-block max-w-[18ch] truncate align-bottom">
+              {user.email?.split("@")[0] ?? "bạn"}
+            </span>
           </h1>
           <p className="mt-2 text-sm text-slate-600">Tiếp tục học từ nơi bạn đã dừng lại.</p>
         </div>

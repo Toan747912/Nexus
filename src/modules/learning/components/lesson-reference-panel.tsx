@@ -48,7 +48,7 @@ function LessonHeader({ lessonData, showSource, showLibrary, onToggleSource, onT
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 sm:px-5">
       <div className="min-w-0">
-        <p className="truncate text-xs text-muted-foreground">
+        <p className="truncate text-sm text-slate-600">
           {lessonData?.courseTitle ?? "Chưa chọn bài học"}
         </p>
         <h2 className="truncate text-base font-semibold sm:text-lg">
@@ -183,8 +183,14 @@ export function LessonReferencePanel({
   return (
     <section className="space-y-4">
       <LessonHeader lessonData={lessonData} showSource={showSource}
-        showLibrary={library.showLibrary} onToggleLibrary={library.toggle}
-        onToggleSource={() => setShowSource((value) => !value)} />
+        showLibrary={library.showLibrary} onToggleLibrary={() => {
+          if (!library.showLibrary) setShowSource(false);
+          library.toggle();
+        }}
+        onToggleSource={() => {
+          if (!showSource && library.showLibrary) library.toggle();
+          setShowSource((value) => !value);
+        }} />
 
       {library.showLibrary && <LessonLibraryDrawer items={library.items}
         activeLessonId={lessonData?.lesson.id ?? null} status={library.status}
