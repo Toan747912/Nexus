@@ -60,5 +60,7 @@
 - [x] **Hướng 3 — Build & Push.** Chạy build, kiểm tra artifact/trạng thái Git và đẩy commit đã duyệt lên remote.
 - [x] **Tạo bài học tùy chọn.** Nhập tên khóa học, tên bài, URL nguồn tùy chọn, văn bản hoặc `.srt`/`.vtt`; mẫu SAP chỉ điền khi chọn. Nháp lưu cục bộ theo tài khoản; bài không URL lưu và mở lại từ DB. Đã kiểm tra cue, F5, thư viện, video đồng bộ, bài giảng AI 2 lớp và giao diện Desktop/Mobile; typecheck/lint đạt.
 - [x] **Flashcards từ khóa sau Lớp 2.** Gom `keyTerms` không trùng từ các đoạn AI, lật thẻ xem giải thích tiếng Việt và câu tiếng Anh gốc; nút Trước/Tiếp hoạt động trên Desktop/Mobile. Typecheck/lint đạt.
+- [x] **Playwright E2E smoke test.** `npm run test:e2e` chạy Chromium headless trên Desktop và Mobile; xác nhận `/` và `/learning` chuyển khách về `/login`, form hiển thị, không tràn ngang hay lỗi console/page. Typecheck, lint và 2/2 test đạt.
+- [x] **Playwright E2E luồng học tập A/B.** Tài khoản A tạo bài không URL, F5 và Thư viện giữ bài; đăng xuất rồi B không thấy bài của A. Bước flashcards chạy có điều kiện khi bài đã có cache. Suite Desktop/Mobile chạy tuần tự vì dùng chung tài khoản thử; `npm run test:e2e` đạt 4/4, typecheck/lint đạt.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.
