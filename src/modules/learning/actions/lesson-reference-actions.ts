@@ -45,7 +45,7 @@ async function ensureOwnerCourse(
   return created;
 }
 
-async function findActiveLesson(tx: UserTx, userId: string, courseId: string, lessonUrl: string) {
+async function findActiveLesson(tx: UserTx, userId: string, courseId: string, title: string, lessonUrl?: string) {
   const [lesson] = await tx
     .select()
     .from(videos)
@@ -53,7 +53,8 @@ async function findActiveLesson(tx: UserTx, userId: string, courseId: string, le
       and(
         eq(videos.userId, userId),
         eq(videos.courseId, courseId),
-        eq(videos.sourceUrl, lessonUrl),
+        eq(videos.title, title),
+        lessonUrl ? eq(videos.sourceUrl, lessonUrl) : isNull(videos.sourceUrl),
         isNull(videos.deletedAt)
       )
     )
@@ -83,7 +84,7 @@ async function createLessonWithCues(
       userId,
       courseId,
       title: input.lessonTitle,
-      sourceUrl: input.lessonUrl,
+      sourceUrl: input.lessonUrl ?? null,
       position,
     })
     .returning();
@@ -111,7 +112,7 @@ async function saveReferenceInTx(
 ): Promise<LessonWithCues> {
   const course = await ensureOwnerCourse(tx, userId, input.courseTitle, input.courseUrl);
   await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${course.id}, 0))`);
-  const existing = await findActiveLesson(tx, userId, course.id, input.lessonUrl);
+  const existing = await findActiveLesson(tx, userId, course.id, input.lessonTitle, input.lessonUrl);
   if (existing) {
     const cues = await getLessonCues(tx, existing.id);
     const unchanged = cues.length === input.segments.length && cues.every((cue, index) => {

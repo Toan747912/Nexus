@@ -13,61 +13,12 @@ import {
 import { formatMs, isSubtitleContent, parseSrtOrVtt } from "../lib/parse-subtitles";
 import { loadCachedTutorGuide } from "../actions/tutor-actions";
 import { AiTutorBoard } from "./ai-tutor-board";
+import { LessonSourceDrawer } from "./lesson-source-drawer";
 import { LessonLibraryDrawer } from "./lesson-library-drawer";
 import { SyncedVideoPlayer } from "./synced-video-player";
 import { useLessonLibrary } from "./use-lesson-library";
 import type { TutorLessonGuide } from "../lib/ai-tutor-client";
-
-interface EditorProps {
-  rawText: string;
-  error: string | null;
-  isPending: boolean;
-  onChangeText: (value: string) => void;
-  onFileError: (message: string) => void;
-  onSave: () => void;
-}
-
-function LessonSourceDrawer(props: EditorProps) {
-  async function handleFileUpload(file: File | undefined) {
-    if (!file) return;
-    try {
-      props.onChangeText(await file.text());
-    } catch {
-      props.onFileError("Không đọc được file phụ đề. Hãy thử chọn lại file.");
-    }
-  }
-
-  return (
-    <div className="rounded-2xl border bg-card p-4 shadow-xs sm:p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <label htmlFor="lesson-source-text" className="text-sm font-medium">
-          Nội dung gốc tiếng Anh (dán thêm transcript nếu có)
-        </label>
-        <div className="flex flex-wrap items-center gap-2">
-          <input type="file" accept=".srt,.vtt,.txt" aria-label="Chọn file phụ đề"
-            disabled={props.isPending} onChange={(event) => void handleFileUpload(event.target.files?.[0])}
-            className="max-w-48 text-xs file:mr-2 file:min-h-11 file:rounded-lg file:border file:border-input file:bg-background file:px-3 file:font-medium" />
-          <Button type="button" size="sm" onClick={props.onSave} disabled={props.isPending}>
-            {props.isPending ? "Đang lưu..." : "Lưu bài học vào DB"}
-          </Button>
-        </div>
-      </div>
-      <textarea
-        id="lesson-source-text"
-        rows={4}
-        value={props.rawText}
-        onChange={(e) => props.onChangeText(e.target.value)}
-        className="mt-2.5 w-full rounded-xl border bg-background p-3 text-base leading-relaxed outline-none focus:border-primary"
-      />
-      {props.error && (
-        <p role="alert" className="mt-2 text-xs text-destructive">
-          {props.error}
-        </p>
-      )}
-    </div>
-  );
-
-}
+import { useLessonDraft } from "./use-lesson-draft";
 
 function LessonCueTimeline({ cues }: { cues: LessonWithCues["cues"] }) {
   return (
@@ -98,10 +49,10 @@ function LessonHeader({ lessonData, showSource, showLibrary, onToggleSource, onT
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-card px-4 py-3 sm:px-5">
       <div className="min-w-0">
         <p className="truncate text-xs text-muted-foreground">
-          {lessonData?.courseTitle ?? SAP_SAMPLE_LESSON.courseTitle}
+          {lessonData?.courseTitle ?? "Chưa chọn bài học"}
         </p>
         <h2 className="truncate text-base font-semibold sm:text-lg">
-          {lessonData?.lesson.title ?? SAP_SAMPLE_LESSON.lessonTitle}
+          {lessonData?.lesson.title ?? "Tạo bài học đầu tiên của bạn"}
         </h2>
       </div>
       <div className="flex items-center gap-2">
@@ -110,49 +61,65 @@ function LessonHeader({ lessonData, showSource, showLibrary, onToggleSource, onT
             {lessonData.cues.length} đoạn
           </span>
         )}
-        <Button type="button" variant="outline" size="sm" onClick={onToggleLibrary}>
+        <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onToggleLibrary}>
           {showLibrary ? "Ẩn thư viện" : "Thư viện"}
         </Button>
-        <Button type="button" variant="outline" size="sm" onClick={onToggleSource}>
-          {showSource ? "Ẩn nguồn bài học" : "Nguồn bài học"}
+        <Button type="button" variant="outline" size="sm" className="min-h-11" onClick={onToggleSource}>
+          {showSource ? "Ẩn form" : "+ Tạo bài mới"}
         </Button>
       </div>
     </div>
   );
 }
 
-function useLessonReference(initialLesson: LessonWithCues | null) {
+function useLessonReference(initialLesson: LessonWithCues | null, userId: string) {
   const [lessonData, setLessonData] = useState(initialLesson);
   const [showSource, setShowSource] = useState(!initialLesson);
-  const [rawText, setRawText] = useState(SAP_SAMPLE_LESSON.rawText);
+  const { draft, update, replace, clear } = useLessonDraft(userId);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
-  function handleSaveSample() {
+  function handleSaveLesson() {
     setError(null);
-    const segments = isSubtitleContent(rawText)
-      ? parseSrtOrVtt(rawText, "en")
-      : splitTextIntoSegments(rawText, "en");
+    const courseTitle = draft.courseTitle.trim();
+    const lessonTitle = draft.lessonTitle.trim();
+    const lessonUrl = draft.lessonUrl.trim() || undefined;
+    if (!courseTitle || !lessonTitle) {
+      setError("Vui lòng nhập tên khóa học và tên bài học.");
+      return;
+    }
+    if (lessonUrl && !/^https?:\/\/\S+$/i.test(lessonUrl)) {
+      setError("Link nguồn phải bắt đầu bằng http:// hoặc https://.");
+      return;
+    }
+    const segments = isSubtitleContent(draft.rawText)
+      ? parseSrtOrVtt(draft.rawText, "en")
+      : splitTextIntoSegments(draft.rawText, "en");
     if (segments.length === 0) {
       setError("Không đọc được đoạn nội dung hoặc mốc thời gian hợp lệ.");
       return;
     }
     startTransition(async () => {
       const res = await saveLessonReference({
-        courseTitle: SAP_SAMPLE_LESSON.courseTitle,
-        courseUrl: SAP_SAMPLE_LESSON.courseUrl,
-        lessonTitle: SAP_SAMPLE_LESSON.lessonTitle,
-        lessonUrl: SAP_SAMPLE_LESSON.lessonUrl,
+        courseTitle, lessonTitle, lessonUrl,
         segments,
       });
       if (!res.success) return setError(res.message);
       setLessonData(res.data);
       setShowSource(false);
+      clear();
     });
   }
 
-  return { lessonData, setLessonData, showSource, setShowSource, rawText, setRawText,
-    error, setError, isPending, handleSaveSample };
+  function fillSample() {
+    replace({ courseTitle: SAP_SAMPLE_LESSON.courseTitle,
+      lessonTitle: SAP_SAMPLE_LESSON.lessonTitle,
+      lessonUrl: SAP_SAMPLE_LESSON.lessonUrl, rawText: SAP_SAMPLE_LESSON.rawText });
+    setError(null);
+  }
+
+  return { lessonData, setLessonData, showSource, setShowSource, draft, update, clear,
+    error, setError, isPending, handleSaveLesson, fillSample };
 }
 
 function LessonWorkspace({ lesson, userId, guide }: {
@@ -160,8 +127,8 @@ function LessonWorkspace({ lesson, userId, guide }: {
 }) {
   return <>
     <LessonCueTimeline cues={lesson.cues} />
-    <SyncedVideoPlayer key={lesson.lesson.id} cues={lesson.cues} />
-    <AiTutorBoard key={lesson.lesson.id} userId={userId}
+    <SyncedVideoPlayer cues={lesson.cues} />
+    <AiTutorBoard userId={userId}
       lessonId={lesson.lesson.id} initialGuide={guide} />
   </>;
 }
@@ -207,8 +174,8 @@ export function LessonReferencePanel({
   initialLesson: LessonWithCues | null;
   initialGuide?: TutorLessonGuide | null;
 }) {
-  const { lessonData, setLessonData, showSource, setShowSource, rawText, setRawText,
-    error, setError, isPending, handleSaveSample } = useLessonReference(initialLesson);
+  const { lessonData, setLessonData, showSource, setShowSource, draft, update, clear,
+    error, setError, isPending, handleSaveLesson, fillSample } = useLessonReference(initialLesson, userId);
   const selection = useSelectedLesson(lessonData, initialLesson, initialGuide,
     setLessonData, setShowSource);
   const library = useLessonLibrary(selection.select, selection.deleted);
@@ -226,12 +193,14 @@ export function LessonReferencePanel({
 
       {showSource && (
         <LessonSourceDrawer
-          rawText={rawText}
+          draft={draft}
           error={error}
           isPending={isPending}
-          onChangeText={setRawText}
+          onChange={update}
           onFileError={setError}
-          onSave={() => { if (library.showLibrary) library.toggle(); handleSaveSample(); }}
+          onReset={() => { clear(); setError(null); }}
+          onFillSample={fillSample}
+          onSave={() => { if (library.showLibrary) library.toggle(); handleSaveLesson(); }}
         />
       )}
 

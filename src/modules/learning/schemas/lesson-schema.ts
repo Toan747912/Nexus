@@ -30,7 +30,7 @@ export const saveLessonReferenceSchema = z.object({
   courseTitle: z.string().trim().min(1, "Tên khóa học bắt buộc.").max(240),
   courseUrl: validHttpUrl.optional(),
   lessonTitle: z.string().trim().min(1, "Tên bài học bắt buộc.").max(240),
-  lessonUrl: validHttpUrl,
+  lessonUrl: validHttpUrl.optional(),
   segments: z
     .array(lessonSegmentInputSchema)
     .min(1, "Bài học phải có ít nhất 1 đoạn nội dung gốc.")
