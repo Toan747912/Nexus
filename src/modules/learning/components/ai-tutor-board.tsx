@@ -11,6 +11,7 @@ import type {
 } from "../lib/ai-tutor-client";
 import { AiModelSelector } from "./ai-model-selector";
 import { CheckQuestionCard } from "./check-question-card";
+import { KeyTermsFlashcards } from "./key-terms-flashcards";
 
 const LEVEL_OPTIONS: { value: SupportLevel; label: string }[] = [
   { value: "beginner", label: "Mới bắt đầu (Dịch đủ)" },
@@ -107,6 +108,7 @@ function TutorGuideView({ guide, lessonId, userId }: { guide: TutorLessonGuide; 
         </div>
       </div>
 
+      <KeyTermsFlashcards segments={guide.segments} />
       <CheckQuestionCard userId={userId} lessonId={lessonId} questionVi={guide.checkQuestionVi}
         sourceTexts={guide.segments.map((segment) => segment.enText)} />
     </div>

@@ -59,5 +59,6 @@
 - [x] **Hướng 2 — thư viện bài học và lịch sử phiên bản.** Liệt kê, mở phiên bản khác và xóa mềm bài học theo owner; kiểm tra A/B, dữ liệu cũ được giữ, Desktop/Mobile, typecheck/lint đạt.
 - [x] **Hướng 3 — Build & Push.** Chạy build, kiểm tra artifact/trạng thái Git và đẩy commit đã duyệt lên remote.
 - [x] **Tạo bài học tùy chọn.** Nhập tên khóa học, tên bài, URL nguồn tùy chọn, văn bản hoặc `.srt`/`.vtt`; mẫu SAP chỉ điền khi chọn. Nháp lưu cục bộ theo tài khoản; bài không URL lưu và mở lại từ DB. Đã kiểm tra cue, F5, thư viện, video đồng bộ, bài giảng AI 2 lớp và giao diện Desktop/Mobile; typecheck/lint đạt.
+- [x] **Flashcards từ khóa sau Lớp 2.** Gom `keyTerms` không trùng từ các đoạn AI, lật thẻ xem giải thích tiếng Việt và câu tiếng Anh gốc; nút Trước/Tiếp hoạt động trên Desktop/Mobile. Typecheck/lint đạt.
 
 **Sau bản thử:** điều chỉnh theo trải nghiệm thật; rồi mới lập Step riêng cho nhiều bài học/website, bài viết/báo cáo, từ vựng, Work và Finance.
